@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Dashboard phân tích khối lượng, tiến độ và hiệu suất công việc từ Excel.">
+<title>Dashboard công việc</title>
+<script>
+const themeStorageKey = "dashboard-cong-viec-theme";
+try {
+  if (localStorage.getItem(themeStorageKey) === "light") document.documentElement.dataset.theme = "light";
+} catch {
+  // The default theme also works when browser storage is unavailable.
+}
+</script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b1421;--panel:#101e2d;--border:#26394b;--text:#f2f7fb;--muted:#a5b6c6;
+  --brand-accent:#66dd94;--brand-line:#315444;--sidebar:#0e1927;--sidebar-grid:#9acbb408;
+  --icon-bg:#173b30;--icon-text:#86eaa9;--nav-active:#18352f;--accent-text:#a0edb8;
+  --pill-bg:#142b27;--upload-line:#407b5b;--upload-start:#153329;--upload-end:#132331;--drag-bg:#1b3d31;
+  --button-line:#30465a;--button-bg:#172737;--button-hover:#21374a;--primary:#63df8e;--primary-hover:#8aeda9;--primary-text:#092719;
+  --error:#ffaaa8;--select-bg:#152433;--secondary-text:#d3e0ec;--track:#1c3041;--rank-bg:#183144;
+  --rank-first-bg:#204735;--rank-first-text:#b1f4c4;--group-bg:#152737;
+  font-family:"Inter",system-ui,sans-serif;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eff5f4;--panel:#fff;--border:#d4e2e4;--text:#142635;--muted:#496171;
+  --brand-accent:#13713e;--brand-line:#a3cbb2;--sidebar:#f6fbf8;--sidebar-grid:#276e4a0c;
+  --icon-bg:#dff2e4;--icon-text:#125d35;--nav-active:#dff0e6;--accent-text:#155e38;
+  --pill-bg:#e8f6ed;--upload-line:#648e77;--upload-start:#e5f5ea;--upload-end:#f7fbfc;--drag-bg:#d5efe0;
+  --button-line:#c9dbdf;--button-bg:#fff;--button-hover:#e8f4ee;--primary:#16743f;--primary-hover:#0d5c30;--primary-text:#fff;
+  --error:#9f272e;--select-bg:#fff;--secondary-text:#354f60;--track:#e2edef;--rank-bg:#e6eff3;
+  --rank-first-bg:#d8efdf;--rank-first-text:#135c34;--group-bg:#edf5f6;
+}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-size:16px}button,select,input{font:inherit}button,select{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--brand-accent);outline-offset:3px}a{color:inherit;text-decoration:none}[hidden]{display:none!important}
+.shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}.side{position:sticky;top:0;height:100vh;background-color:var(--sidebar);background-image:linear-gradient(var(--sidebar-grid) 1px,transparent 1px),linear-gradient(90deg,var(--sidebar-grid) 1px,transparent 1px);background-size:24px 24px;border-right:1px solid var(--border);padding:28px 18px;display:flex;flex-direction:column;gap:32px}.brand{display:flex;align-items:center;gap:12px;padding:0 5px;font-weight:750;letter-spacing:-.02em}.mark,.upload-symbol{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--icon-bg);color:var(--icon-text);flex:none}.mark{font-size:22px;border:1px solid var(--brand-line)}.side nav{display:grid;gap:6px}.side nav a{display:flex;align-items:center;gap:11px;color:var(--muted);padding:11px 12px;border-radius:9px;font-size:14px}.side nav a:hover,.side nav a.active{background:var(--nav-active);color:var(--accent-text)}.side nav a span{width:18px;text-align:center}.privacy{margin-top:auto;color:var(--muted);font-size:13px;line-height:1.6;padding:0 8px}
+main{width:100%;max-width:1600px;margin:0 auto;padding:36px 36px 48px}.page-head,.section-head,.card-head,.filters,.legend,.upload-actions,.page-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,40px);line-height:1.15;letter-spacing:-.05em}h2{font-size:19px;letter-spacing:-.02em}h3{font-size:15px}p,.muted{color:var(--muted)}.page-actions{justify-content:flex-start;min-width:0;max-width:100%}.theme-toggle{gap:7px}.theme-toggle span:first-child{font-size:17px;line-height:1}.subtitle{margin-top:8px;font-size:15px}.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:20px;padding:7px 11px;font-size:13px;color:var(--accent-text);background:var(--pill-bg);max-width:100%;overflow-wrap:anywhere}.pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--brand-accent);flex:none}
+.upload{margin:26px 0 20px;border:1px dashed var(--upload-line);border-radius:15px;background:linear-gradient(105deg,var(--upload-start),var(--upload-end) 75%);padding:19px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.upload.drag{background:var(--drag-bg);border-color:var(--brand-accent)}.upload-copy{display:flex;align-items:center;gap:14px}.upload-symbol{width:44px;height:44px;font-size:25px}.upload p{font-size:14px;margin-top:4px}.btn{border:1px solid var(--button-line);border-radius:9px;background:var(--button-bg);color:var(--text);padding:9px 13px;font-size:14px;font-weight:650;display:inline-flex;align-items:center;justify-content:center}.btn:hover{background:var(--button-hover)}.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}.primary:hover{background:var(--primary-hover)}.btn:disabled{opacity:.6;cursor:wait}.notice{width:100%;font-size:14px;overflow-wrap:anywhere;color:var(--accent-text)}.notice.error{color:var(--error)}.guide{width:100%;font-size:14px;color:var(--muted);line-height:1.65}.guide summary{cursor:pointer;width:fit-content}.guide p{margin-top:6px}
+.filters{justify-content:flex-start;margin-bottom:21px}.field{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}select{max-width:100%;background:var(--select-bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 29px 8px 10px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px;background-repeat:no-repeat}.reset{background:none;border:0;color:var(--brand-accent);font-size:14px;padding:7px}.scope{margin-left:auto;font-size:13px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.card,.kpi{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px 19px;min-width:0}.kpi{border-top:2px solid var(--accent);display:grid;gap:9px}.kpi h3{font-size:14px;color:var(--secondary-text);font-weight:600}.kpi strong{font-size:32px;line-height:1;letter-spacing:-.04em}.kpi p,.card p{font-size:13px;line-height:1.5}.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}.grid + .grid{margin-top:16px}.card-head{align-items:flex-start;margin-bottom:14px}.card-head p{margin-top:4px}.legend{justify-content:flex-start;gap:7px 14px;margin-bottom:15px;font-size:13px;color:var(--secondary-text)}.legend span{display:inline-flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}.bars{display:grid;gap:11px;max-height:390px;overflow:auto}.bar-row{display:grid;grid-template-columns:minmax(90px,145px) minmax(0,1fr) 35px;gap:9px;align-items:center;font-size:14px}.bar-name{overflow-wrap:anywhere}.track{height:19px;background:var(--track);border-radius:5px;display:flex;overflow:hidden}.seg{height:100%;min-width:0;display:flex;align-items:center;justify-content:center;color:#101522;font-size:11px;font-weight:800}.seg.grey{color:#fff}.number{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}.rank-list{display:grid;gap:11px}.rank{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:9px;font-size:14px}.rank-num{background:var(--rank-bg);color:var(--secondary-text);border-radius:7px;text-align:center;padding:6px 0}.rank:first-child .rank-num{background:var(--rank-first-bg);color:var(--rank-first-text)}.rank small{display:block;color:var(--muted);margin-top:3px;font-size:13px}.rank strong{color:var(--brand-accent)}.rank-meter{height:4px;background:var(--track);border-radius:4px;overflow:hidden;margin-top:5px}.rank-meter i{display:block;height:100%;background:var(--brand-accent)}
+#completed-work{margin-block:16px}.summary-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}.ratio{margin-top:14px}.ratio-line{display:flex;gap:10px;justify-content:space-between;font-size:14px;margin-bottom:6px}.ratio .track{height:8px}.empty{padding:16px 0;color:var(--muted);font-size:14px}.scroll{overflow:auto;max-height:380px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--border);white-space:nowrap}thead th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel);z-index:1}td:last-child,thead th:last-child{text-align:right}.customer-name{vertical-align:middle;white-space:normal;overflow-wrap:anywhere;min-width:105px;padding-inline:12px;font-weight:700;background:var(--group-bg);border-right:1px solid var(--border)}tbody+tbody tr:first-child>*{border-top:2px solid var(--border)}.customer-bars{margin-bottom:14px}.footnote{font-size:13px;color:var(--muted);line-height:1.55;margin-top:12px}
+@media(max-width:1120px){.shell{grid-template-columns:180px minmax(0,1fr)}main{padding:27px 23px}.side{padding:24px 12px}.grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.summary-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}}
+@media(max-width:900px){.shell{display:block}.side{height:auto;position:static;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:12px 20px;border-right:0;border-bottom:1px solid var(--border)}.side nav{display:flex;gap:2px;flex-wrap:wrap}.privacy{display:none}.side nav a{padding:7px}.bar-row{grid-template-columns:minmax(85px,110px) 1fr 31px}}@media(max-width:680px){main{padding:20px 14px}.side{align-items:flex-start;flex-direction:column;padding:12px 14px}.grid,.summary-grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi,.card{padding:13px}.kpi strong{font-size:27px}.scope{margin-left:0}.field select{max-width:170px}.upload{padding:14px}}
+
+.extra-charts{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);margin-block:16px}
+.status-breakdown{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:20px}
+.status-ring{position:relative;display:grid;place-items:center;width:156px;aspect-ratio:1;flex:none;border-radius:50%}
+.status-ring::before{content:"";position:absolute;inset:19px;background:var(--panel);border-radius:50%}
+.status-ring-total{position:relative;display:grid;text-align:center;gap:2px}
+.status-ring-total strong{font-size:30px;line-height:1;letter-spacing:-.045em}
+.status-ring-total span,.status-items small{font-size:13px;color:var(--muted)}
+.status-items{flex:1 1 170px;max-width:350px;list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.status-items li{display:grid;grid-template-columns:9px minmax(0,1fr) max-content;align-items:start;gap:7px;font-size:14px}
+.status-items .dot{margin-top:5px}
+.status-items small{display:block;font-variant-numeric:tabular-nums}
+.status-items strong,.column-total{font-variant-numeric:tabular-nums}
+.column-scroll{overflow-x:auto}
+.completion-columns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(76px,1fr);margin:0;padding:0;list-style:none}
+.completion-column{display:grid;grid-template-rows:156px auto;text-align:center;min-width:0}
+.column-plot{display:flex;align-items:flex-end;justify-content:center;padding-top:24px;border-bottom:1px solid var(--border);background:repeating-linear-gradient(to top,var(--border) 0 1px,transparent 1px 25%) left bottom/100% 132px no-repeat}
+.column-stack{position:relative;display:flex;flex-direction:column-reverse;width:55%;max-width:52px}
+.column-segment{min-height:0}
+.column-total{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:4px;font-size:14px}
+.column-name{padding:6px 4px 4px;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:680px){.extra-charts{grid-template-columns:1fr}.status-ring{width:132px}}
+
+.customer-workload{margin-top:16px}
+.customer-workload-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(200px,1fr);gap:16px;align-items:start}
+.customer-workload-layout .completion-columns{grid-auto-columns:minmax(96px,1fr);gap:4px}
+.customer-column-button{width:100%;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text)}
+.customer-column-button:hover,.customer-column-button[aria-pressed="true"]{border-color:var(--border);background:var(--group-bg)}
+.customer-column-button:focus-visible{outline-offset:-3px}
+.customer-column-button .column-total{white-space:nowrap}
+.customer-column-button .column-name{font-size:14px}
+.customer-column-button[aria-pressed="true"] .column-name{color:var(--brand-accent);font-weight:700}
+.customer-detail{background:var(--group-bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-width:0}
+.customer-detail h3{overflow-wrap:anywhere}
+.customer-detail p{margin-top:4px}
+.customer-detail ol{display:grid;gap:7px;list-style:none;margin:10px 0 0;padding:0;max-height:260px;overflow:auto}
+.customer-detail li{display:grid;grid-template-columns:9px minmax(0,1fr) max-content;align-items:start;gap:8px;font-size:14px;overflow-wrap:anywhere}
+.customer-detail .dot{margin-top:5px}
+@media(max-width:680px){.customer-workload-layout{grid-template-columns:1fr}}
+
+.import-result{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);padding:22px;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 50px #0004}
+.import-result::backdrop{background:rgb(10 13 24 / .58)}
+.import-result-heading{display:flex;align-items:center;gap:11px}
+.import-result-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;font-size:22px;font-weight:750;background:#56d9ab;color:#122c22}
+.import-result[data-outcome="partial"] .import-result-icon{background:var(--orange);color:#46270e}
+.import-result[data-outcome="error"] .import-result-icon{background:#ffaaa8;color:#551f24}
+.import-result p{margin-top:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-line}
+.import-result form{display:flex;justify-content:flex-end;margin-top:18px}
+
+.side-nav-group{display:grid;gap:10px}
+.sample-return{display:flex;align-items:center;gap:9px;text-align:left;padding:10px 12px;color:var(--accent-text);background:var(--pill-bg);border:1px solid var(--brand-line);border-radius:9px;font-weight:650;font-size:14px}
+.sample-return:hover{background:var(--nav-active);border-color:var(--brand-accent)}
+.sample-return span{width:16px;text-align:center;font-size:18px;line-height:1}
+@media(max-width:900px){.sample-return{justify-self:start}.side-nav-group{gap:5px}}
+
+.brand-area{display:grid;min-width:0;max-width:100%;--logo-size:80%}
+.brand-logo{display:block;width:var(--logo-size);height:auto}
+.side-footer{margin-top:auto;display:grid;gap:12px}
+.side-footer .privacy{margin:0}
+.logo-settings{min-width:0;padding:10px 8px 0;border-top:1px solid var(--border)}
+.logo-settings summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;border-radius:7px;padding:8px;font-size:13px;font-weight:650;color:var(--secondary-text)}
+.logo-settings summary::-webkit-details-marker{display:none}
+.logo-settings summary:hover{background:var(--nav-active);color:var(--accent-text)}
+.logo-settings summary::after{content:"";flex:none;width:6px;height:6px;margin-inline-end:3px;border-block-end:2px solid currentColor;border-inline-end:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.logo-settings[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.logo-settings[open] summary{margin-bottom:4px}
+.logo-size-control{display:grid;grid-template-columns:1fr auto;gap:3px 6px;margin:6px 0 2px;padding-inline:8px;font-size:13px;color:var(--muted)}
+.logo-size-control output{font-variant-numeric:tabular-nums;color:var(--text)}
+.logo-size-control input{grid-column:1/-1;width:100%;margin:2px 0;accent-color:var(--brand-accent);cursor:pointer}
+.logo-actions{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.logo-action{background:none;border:0;border-radius:6px;padding:6px 8px;font-size:13px;color:var(--accent-text)}
+.logo-action:hover{background:var(--nav-active)}
+.logo-action:disabled{opacity:.6;cursor:wait}
+.logo-remove{color:var(--muted)}
+.logo-feedback{color:var(--error);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+@media(min-width:901px){.side{overflow-y:auto}}
+@media(max-width:900px){
+  .side{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .brand-area{width:min(188px,100%)}
+  .side-footer{grid-column:1/-1;justify-items:start;margin-top:2px}
+  .logo-settings{width:min(232px,100%);padding-left:0}
+}
+@media(max-width:680px){.side{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="side">
+<div class="brand-area" id="brand-area">
+<div class="brand" id="brand-default"><span class="mark" aria-hidden="true">▥</span>Công việc</div>
+<img class="brand-logo" id="brand-logo" alt="Logo tùy chỉnh" hidden>
+</div>
+<div class="side-nav-group">
+<nav aria-label="Điều hướng dashboard">
+<a class="active" href="#tong-quan"><span aria-hidden="true">◫</span>Tổng quan</a>
+<a href="#nhan-vien"><span aria-hidden="true">▥</span>Nhân viên</a>
+<a href="#khach-hang"><span aria-hidden="true">▦</span>Khách hàng</a>
+</nav>
+<button class="sample-return" id="sample" type="button" hidden><span aria-hidden="true">↺</span>Về dữ liệu mẫu</button>
+</div>
+<div class="side-footer">
+<p class="privacy">Excel được xử lý trong trình duyệt.</p>
+<details class="logo-settings">
+<summary>Cài đặt logo</summary>
+<div class="logo-actions">
+<button class="logo-action" id="logo-choose" type="button" title="PNG, JPG hoặc WebP, tối đa 5 MB">Thêm logo</button>
+<button class="logo-action logo-remove" id="logo-remove" type="button" hidden>Gỡ logo</button>
+<input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
+</div>
+<div class="logo-size-control" id="logo-size-control" hidden>
+<label for="logo-size">Kích cỡ logo</label>
+<output id="logo-size-value" for="logo-size">80%</output>
+<input id="logo-size" type="range" min="25" max="100" step="1" value="80" aria-valuetext="80%">
+</div>
+<p class="logo-feedback" id="logo-feedback" role="status" hidden></p>
+</details>
+</div>
+</aside>
+<main id="tong-quan">
+<header class="page-head"><div><h1>Dashboard công việc</h1><p class="subtitle">Khối lượng, tiến độ và hiệu suất của đội ngũ</p></div><div class="page-actions">
+<span class="pill" id="source">Dữ liệu mẫu</span>
+<button class="btn theme-toggle" id="theme-toggle" type="button"><span id="theme-icon" aria-hidden="true">☀</span><span id="theme-label">Chuyển sang giao diện sáng</span></button>
+</div></header>
+<section class="upload" id="drop" aria-label="Nhập dữ liệu Excel">
+<div class="upload-copy"><span class="upload-symbol" aria-hidden="true">⇧</span><div><h2>Nhập dữ liệu Excel</h2><p>Kéo thả hoặc chọn tệp .xlsx</p></div></div>
+<div class="upload-actions"><button class="btn" id="template" type="button">Tải Excel mẫu</button><button class="btn primary" id="choose" type="button">Chọn tệp</button><input type="file" id="file" accept=".xlsx" hidden></div>
+<p class="notice" id="notice" role="status" hidden></p>
+<details class="guide"><summary>Định dạng dữ liệu</summary><p>Dùng trực tiếp file xuất Công việc từ FastWork. Cột bắt buộc gồm Người thực hiện (hoặc Nhân viên) và Trạng thái. Dashboard đọc thêm Khách hàng, Ngày kết thúc, Ngày hoàn thành, Quá hạn và Hoàn thành quá hạn. Tách nhiều người thực hiện bằng dấu chấm phẩy. Các cột đánh dấu quá hạn của FastWork được ưu tiên khi có mặt. Đọc sheet đầu tiên có đủ cột bắt buộc.</p></details>
+</section>
+<div class="filters">
+<label class="field">Nhân viên <select id="employee"><option value="">Tất cả</option></select></label>
+<label class="field">Khách hàng <select id="customer"><option value="">Tất cả</option></select></label>
+<button class="reset" id="reset" type="button">Xóa bộ lọc</button>
+<span class="scope" id="scope"></span>
+</div>
+<section class="kpis" aria-label="Chỉ số tổng quan" id="kpis"></section>
+<div class="grid" id="nhan-vien">
+<section class="card">
+<div class="card-head"><div><h2>Công việc theo nhân viên</h2><p>Việc giao chung được tính cho từng người</p></div><select id="sort" aria-label="Sắp xếp khối lượng"><option value="desc">Nhiều việc nhất</option><option value="asc">Ít việc nhất</option></select></div>
+<div class="legend" id="legend"></div><div class="bars" id="employee-bars"></div>
+</section>
+<section class="card">
+<div class="card-head"><div><h2>Top 5 hiệu suất</h2><p>Xếp theo tỷ lệ hoàn thành đúng hạn</p></div></div>
+<div class="rank-list" id="rank"></div>
+<p class="footnote">Số việc hoàn thành đúng hạn ÷ số việc có thể đánh giá hạn. Gồm việc đã hoàn thành có đủ ngày và việc đang mở đã quá hạn. Đồng hạng ưu tiên số việc đúng hạn.</p>
+</section>
+</div>
+<section class="card" id="completed-work">
+<div class="card-head"><div><h2>Khối lượng công việc hoàn thành</h2><p>Số việc đã hoàn thành theo nhân viên, xếp từ nhiều đến ít</p></div></div>
+<div class="legend" id="completed-legend"></div><div class="bars" id="completed-bars"></div>
+</section>
+<div class="grid extra-charts" id="bieu-do-bo-sung">
+<section class="card">
+<div class="card-head"><div><h2>Cơ cấu trạng thái công việc</h2><p>Số lượng và tỷ trọng trong tổng công việc</p></div></div>
+<div id="status-breakdown"></div>
+</section>
+<section class="card">
+<div class="card-head"><div><h2>Việc hoàn thành theo nhân viên</h2><p>Số việc đúng hạn và quá hạn trên mỗi cột</p></div></div>
+<div class="legend" id="column-legend"></div>
+<div class="column-scroll" id="column-chart"></div>
+</section>
+</div>
+<div class="grid summary-grid">
+<section class="card"><div class="card-head"><div><h2>Tỷ lệ công việc</h2><p>Tiến độ và kết quả theo hạn</p></div></div><div id="ratios"></div></section>
+<section class="card" id="khach-hang"><div class="card-head"><div><h2>Khối lượng theo khách hàng</h2><p>Mỗi việc tính một lần theo khách hàng. Bảng bên dưới hiển thị số việc của từng người.</p></div></div><div class="bars customer-bars" id="customer-bars"></div><div class="scroll" id="customer-table"></div></section>
+</div>
+<section class="card customer-workload" id="phan-cong-khach-hang">
+<div class="card-head">
+<div><h2>Phân công theo khách hàng</h2><p>Chọn cột để xem nhân viên theo số việc từ nhiều đến ít</p></div>
+<select id="customer-workload-sort" aria-label="Sắp xếp khách hàng theo số việc"><option value="desc">Nhiều việc nhất</option><option value="asc">Ít việc nhất</option></select>
+</div>
+<div class="customer-workload-layout" id="customer-workload-layout">
+<div class="column-scroll" id="customer-columns"></div>
+<div class="customer-detail" id="customer-detail" aria-live="polite"></div>
+</div>
+<p class="footnote" id="customer-workload-note">Số trên cột là số công việc riêng biệt của khách hàng. Chiều cao cột thể hiện lượt phân công, tính một lượt cho mỗi nhân viên được giao việc.</p>
+</section>
+</main></div>
+<dialog class="import-result" id="import-result" aria-labelledby="import-result-title" aria-describedby="import-result-message">
+<div class="import-result-heading">
+<span class="import-result-icon" id="import-result-icon" aria-hidden="true"></span>
+<h2 id="import-result-title"></h2>
+</div>
+<p id="import-result-message"></p>
+<form method="dialog"><button class="btn primary" autofocus>Đóng</button></form>
+</dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const status = [
+  {key:"todo",label:"Chưa thực hiện",color:"#66718e"},
+  {key:"doing",label:"Đang thực hiện",color:"#86a6ff"},
+  {key:"done",label:"Hoàn thành",color:"#56d9ab"},
+  {key:"late",label:"Hoàn thành quá hạn",color:"#ffb27d"}
+];
+const number = new Intl.NumberFormat("vi-VN");
+const percent = new Intl.NumberFormat("vi-VN",{style:"percent",maximumFractionDigits:1});
+const alphabetical = (a,b) => a.localeCompare(b,"vi");
+const dateFormat = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Ho_Chi_Minh"});
+const today = () => dateFormat.format(new Date());
+const unknownCustomer = "Chưa gán khách hàng";
+const sampleNames = ["Nguyễn Minh Anh","Trần Hoàng Nam","Lê Thảo Vy","Phạm Quốc Bảo","Võ Thanh Hà","Đặng Gia Hân"];
+const sampleCustomers = ["Biển Việt","Điện Mặt Trời Xanh","PECC4","Phú Tài","Minh Phát"];
+const sampleCounts = [[4,8,13,3],[6,7,8,3],[3,4,12,1],[5,4,6,2],[3,4,7,1],[2,3,4,2]];
+function sampleRows(){
+  const dateAt = offset => new Date(Date.parse(today())+offset*86400000).toISOString().slice(0,10);
+  return sampleCounts.flatMap((counts,e) => counts.flatMap((count,s) =>
+    Array.from({length:count},(_,i) => ({
+      employee:sampleNames[e], customer:sampleCustomers[(e+i+s)%sampleCustomers.length], status:status[s].key,
+      due:dateAt(s<2 && i%3 ? 4+i : -3-i), finished:s>=2 ? dateAt((s===3 ? -2 : -4)-i) : "",
+      onTime:s===2, assessable:s>=2 || i%3===0
+    }))
+  )).map((row,taskId)=>({...row,taskId}));
+}
+let rows=sampleRows();
+let selectedWorkloadCustomer=null;
+const employeeColors=["#86a6ff","#56d9ab","#a99aff","#ffb27d","#6acddb","#ed91bc","#dfc168","#b4d875","#f58c88","#b5a088"];
+let importing=false;
+function element(tag, value, className){
+  const node=document.createElement(tag);
+  if(value!==undefined)node.textContent=value;
+  if(className)node.className=className;
+  return node;
+}
+function group(items, field){
+  const result=new Map();
+  for(const item of items){
+    const key=item[field];
+    if(!result.has(key))result.set(key,[]);
+    result.get(key).push(item);
+  }
+  return [...result].map(([name,items])=>({name,items}));
+}
+function stats(items){
+  const result={todo:0,doing:0,done:0,late:0,assessable:0,onTime:0,total:items.length,knownDone:0};
+  for(const item of items){
+    result[item.status]++;
+    result.assessable+=Number(item.assessable);
+    result.onTime+=Number(item.onTime);
+    result.knownDone+=Number(item.assessable && (item.status==="done" || item.status==="late"));
+  }
+  result.completed=result.done+result.late;
+  result.unknownDeadline=result.completed-result.knownDone;
+  return result;
+}
+function rate(n,d){return d ? percent.format(n/d) : "—";}
+function options(id, field){
+  $(id).replaceChildren(new Option("Tất cả",""));
+  for(const name of [...new Set(rows.map(row=>row[field]))].sort(alphabetical))$(id).add(new Option(name,"v:"+name));
+}
+function empty(target,message="Không có công việc trong phạm vi này."){
+  $(target).replaceChildren(element("p",message,"empty"));
+}
+function makeBar(name,groups,total,max){
+  const line=element("div",undefined,"bar-row");
+  const track=element("div",undefined,"track");
+  track.setAttribute("role","img");
+  track.setAttribute("aria-label",name+" · "+groups.map(g=>g.label+" "+g.value).join(", "));
+  for(const part of groups){
+    if(!part.value)continue;
+    const seg=element("span",part.value/max>=.09 ? number.format(part.value) : "",part.key==="todo" ? "seg grey" : "seg");
+    seg.style.width=(100*part.value/max)+"%";
+    seg.style.background=part.color;
+    seg.title=part.label+" · "+number.format(part.value);
+    track.append(seg);
+  }
+  line.append(element("span",name,"bar-name"),track,element("span",number.format(total),"number"));
+  return line;
+}
+function renderStatusBreakdown(totals,completedGroups){
+  if(!totals.total){
+    empty("status-breakdown");
+    return;
+  }
+  const parts=[...status.slice(0,2),...completedGroups]
+    .map(part=>({...part,value:totals[part.key]})).filter(part=>part.value>0);
+  const chart=element("div",undefined,"status-breakdown");
+  const ring=element("div",undefined,"status-ring");
+  const center=element("div",undefined,"status-ring-total");
+  center.append(element("strong",number.format(totals.total)),element("span","công việc"));
+  ring.append(center);
+  const list=element("ul",undefined,"status-items");
+  let end=0;
+  const slices=[];
+  for(const part of parts){
+    const start=end;
+    end+=part.value;
+    slices.push(part.color+" "+(100*start/totals.total)+"% "+(100*end/totals.total)+"%");
+    const item=element("li");
+    const dot=element("i",undefined,"dot");
+    dot.style.background=part.color;
+    dot.setAttribute("aria-hidden","true");
+    const label=element("span",part.label);
+    label.append(element("small",rate(part.value,totals.total)));
+    item.append(dot,label,element("strong",number.format(part.value)));
+    list.append(item);
+  }
+  ring.style.background="conic-gradient("+slices.join(", ")+")";
+  chart.append(ring,list);
+  $("status-breakdown").replaceChildren(chart);
+}
+function renderCompletionColumns(employees,groups){
+  renderLegend("column-legend",groups);
+  if(!employees.length){
+    empty("column-chart","Không có công việc hoàn thành trong phạm vi này.");
+    return;
+  }
+  const max=employees[0].completed;
+  const chart=element("ul",undefined,"completion-columns");
+  for(const employee of employees){
+    const column=element("li",undefined,"completion-column");
+    const plot=element("div",undefined,"column-plot");
+    const stack=element("div",undefined,"column-stack");
+    stack.style.height=100*employee.completed/max+"%";
+    stack.setAttribute("role","img");
+    stack.setAttribute("aria-label",groups.map(part=>part.label+" "+number.format(employee[part.key])).join(", "));
+    stack.append(element("strong",number.format(employee.completed),"column-total"));
+    for(const part of groups){
+      if(!employee[part.key])continue;
+      const segment=element("span",undefined,"column-segment");
+      segment.style.height=100*employee[part.key]/employee.completed+"%";
+      segment.style.background=part.color;
+      segment.title=part.label+" · "+number.format(employee[part.key]);
+      stack.append(segment);
+    }
+    plot.append(stack);
+    column.append(plot,element("div",employee.name,"column-name"));
+    chart.append(column);
+  }
+  $("column-chart").replaceChildren(chart);
+}
+function showCustomerDetail(customer,colors){
+  const heading=element("h3",customer.name);
+  const summary=element("p",number.format(customer.total)+" việc · "+number.format(customer.items.length)+" lượt phân công");
+  const roster=element("ol");
+  for(const person of customer.people){
+    const item=element("li");
+    const dot=element("i",undefined,"dot");
+    dot.style.background=colors.get(person.name);
+    dot.setAttribute("aria-hidden","true");
+    item.append(dot,element("span",person.name),element("strong",number.format(person.items.length)+" việc"));
+    roster.append(item);
+  }
+  $("customer-detail").replaceChildren(heading,summary,roster);
+}
+function renderCustomerColumns(customers){
+  $("customer-workload-note").hidden=!customers.length;
+  $("customer-detail").hidden=!customers.length;
+  if(!customers.length){
+    selectedWorkloadCustomer=null;
+    $("customer-detail").replaceChildren();
+    empty("customer-columns");
+    return;
+  }
+  const direction=$("customer-workload-sort").value==="asc" ? 1 : -1;
+  const ordered=[...customers].sort((a,b)=>direction*(a.total-b.total) || alphabetical(a.name,b.name));
+  const current=ordered.find(customer=>customer.name===selectedWorkloadCustomer) ?? ordered[0];
+  selectedWorkloadCustomer=current.name;
+  const names=[...new Set(rows.map(row=>row.employee))].sort(alphabetical);
+  const colors=new Map(names.map((name,index)=>[name,employeeColors[index%employeeColors.length]]));
+  const tallest=ordered.reduce((max,customer)=>Math.max(max,customer.items.length),1);
+  const chart=element("ul",undefined,"completion-columns");
+  let activeButton;
+  for(const customer of ordered){
+    const count=customer.items.length;
+    const slot=element("li");
+    const button=element("button",undefined,"completion-column customer-column-button");
+    button.type="button";
+    const active=customer===current;
+    button.setAttribute("aria-pressed",String(active));
+    button.setAttribute("aria-controls","customer-detail");
+    button.setAttribute("aria-label",customer.name+" · "+number.format(customer.total)+" công việc · "+number.format(count)+" lượt phân công");
+    if(active)activeButton=button;
+    const plot=element("div",undefined,"column-plot");
+    const stack=element("div",undefined,"column-stack");
+    stack.style.height=100*count/tallest+"%";
+    stack.append(element("strong",number.format(customer.total)+" việc","column-total"));
+    for(const person of customer.people){
+      const segment=element("span",undefined,"column-segment");
+      segment.style.height=100*person.items.length/count+"%";
+      segment.style.background=colors.get(person.name);
+      segment.title=person.name+" · "+number.format(person.items.length)+" việc";
+      stack.append(segment);
+    }
+    plot.append(stack);
+    button.append(plot,element("span",customer.name,"column-name"));
+    button.addEventListener("click",()=>{
+      activeButton.setAttribute("aria-pressed","false");
+      button.setAttribute("aria-pressed","true");
+      activeButton=button;
+      selectedWorkloadCustomer=customer.name;
+      showCustomerDetail(customer,colors);
+    });
+    slot.append(button);
+    chart.append(slot);
+  }
+  $("customer-columns").replaceChildren(chart);
+  showCustomerDetail(current,colors);
+}
+function render(){
+  const employee=$("employee").value, customer=$("customer").value;
+  const visible=rows.filter(row=>(!employee || employee==="v:"+row.employee) && (!customer || customer==="v:"+row.customer));
+  const unique = items => [...new Map(items.map(item=>[item.taskId,item])).values()];
+  const totals=stats(unique(visible));
+  const employees=group(visible,"employee").map(g=>({...g,...stats(g.items)}));
+  const customers=group(visible,"customer").map(customer=>({
+    ...customer,
+    total:unique(customer.items).length,
+    people:group(customer.items,"employee").sort((a,b)=>b.items.length-a.items.length || alphabetical(a.name,b.name))
+  })).sort((a,b)=>b.total-a.total || alphabetical(a.name,b.name));
+  renderCustomerColumns(customers);
+  $("scope").textContent=number.format(totals.total)+" công việc · "+number.format(employees.length)+" nhân viên";
+  $("kpis").replaceChildren();
+  for(const [label,value,description,color] of [
+    ["Tổng công việc",number.format(totals.total),number.format(customers.length)+" nhóm khách hàng","#4dcc81"],
+    ["Chưa thực hiện",number.format(totals.todo),rate(totals.todo,totals.total)+" trên tổng công việc","#86a6ff"],
+    ["Đã hoàn thành",number.format(totals.completed),rate(totals.completed,totals.total)+" trên tổng công việc","#56d9ab"],
+    ["Hoàn thành quá hạn",rate(totals.late,totals.knownDone),number.format(totals.late)+" / "+number.format(totals.knownDone)+" việc hoàn thành có dữ liệu hạn","#ffb27d"]
+  ]){
+    const kpi=element("article",undefined,"kpi");
+    kpi.style.setProperty("--accent",color);
+    kpi.append(element("h3",label),element("strong",value),element("p",description));
+    $("kpis").append(kpi);
+  }
+  const sorted=[...employees].sort((a,b)=>($("sort").value==="asc" ? a.total-b.total : b.total-a.total) || alphabetical(a.name,b.name));
+  const max=employees.reduce((largest,e)=>Math.max(largest,e.total),1);
+  $("employee-bars").replaceChildren(...sorted.map(e=>makeBar(e.name,status.map(s=>({...s,value:e[s.key]})),e.total,max)));
+  if(!sorted.length)empty("employee-bars");
+
+  const completedEmployees=employees.filter(e=>e.completed>0)
+    .sort((a,b)=>b.completed-a.completed || alphabetical(a.name,b.name));
+  const completedGroups=[
+    {key:"onTime",label:"Đúng hạn",color:"#56d9ab"},
+    {key:"late",label:"Quá hạn",color:"#ffb27d"}
+  ];
+  if(totals.unknownDeadline){
+    completedGroups.push({key:"unknownDeadline",label:"Chưa xác định hạn",color:"#a7b7ca"});
+  }
+  renderLegend("completed-legend",completedGroups);
+  if(completedEmployees.length){
+    const maxCompleted=completedEmployees[0].completed;
+    $("completed-bars").replaceChildren(...completedEmployees.map(e=>
+      makeBar(e.name,completedGroups.map(group=>({...group,value:e[group.key]})),e.completed,maxCompleted)
+    ));
+  }else{
+    empty("completed-bars","Không có công việc hoàn thành trong phạm vi này.");
+  }
+  renderStatusBreakdown(totals,completedGroups.map(part=>({
+    ...part,label:part.key==="unknownDeadline" ? "Hoàn thành, chưa xác định hạn" : "Hoàn thành "+part.label.toLowerCase()
+  })));
+  renderCompletionColumns(completedEmployees,completedGroups);
+
+  const ranked=employees.filter(e=>e.assessable).sort((a,b)=>b.onTime/b.assessable-a.onTime/a.assessable || b.onTime-a.onTime || alphabetical(a.name,b.name)).slice(0,5);
+  $("rank").replaceChildren();
+  for(const [index,e] of ranked.entries()){
+    const row=element("div",undefined,"rank");
+    const label=element("div",e.name);
+    label.append(element("small",number.format(e.onTime)+" / "+number.format(e.assessable)+" việc đúng hạn"));
+    const meter=element("div",undefined,"rank-meter");
+    const fill=element("i");
+    fill.style.width=100*e.onTime/e.assessable+"%";
+    meter.append(fill);
+    label.append(meter);
+    row.append(element("span",String(index+1),"rank-num"),label,element("strong",rate(e.onTime,e.assessable)));
+    $("rank").append(row);
+  }
+  if(!ranked.length)empty("rank","Chưa có công việc đủ dữ liệu để xếp hạng.");
+
+  $("ratios").replaceChildren();
+  for(const [label,n,d,color] of [
+    ["Chưa thực hiện / Đã hoàn thành",totals.todo,totals.completed,"#86a6ff"],
+    ["Chưa thực hiện / Tổng việc",totals.todo,totals.total,"#66718e"],
+    ["Đã hoàn thành / Tổng việc",totals.completed,totals.total,"#56d9ab"],
+    ["Quá hạn / Việc hoàn thành có dữ liệu hạn",totals.late,totals.knownDone,"#ffb27d"]
+  ]){
+    const ratio=element("div",undefined,"ratio");
+    const line=element("div",undefined,"ratio-line");
+    line.append(element("span",label),element("strong",rate(n,d)));
+    const track=element("div",undefined,"track");
+    track.setAttribute("aria-hidden","true");
+    const fill=element("div",undefined,"seg");
+    fill.style.width=(d ? Math.min(100,100*n/d) : 0)+"%";
+    fill.style.background=color;
+    track.append(fill);
+    ratio.append(line,track);
+    $("ratios").append(ratio);
+  }
+
+  $("customer-bars").replaceChildren(...customers.map(c=>makeBar(c.name,[{label:"Số công việc",value:c.total,color:"#4dcc81"}],c.total,customers[0].total)));
+  if(!customers.length){
+    $("customer-table").replaceChildren();
+    empty("customer-bars");
+    return;
+  }
+  const table=element("table"), head=table.createTHead(), header=head.insertRow();
+  for(const name of ["Khách hàng","Nhân viên","Số việc"]){
+    const th=element("th",name);
+    th.scope="col";
+    header.append(th);
+  }
+  for(const c of customers){
+    const people=c.people;
+    const body=table.createTBody();
+    for(const [index,person] of people.entries()){
+      const row=body.insertRow();
+      if(index===0){
+        const customerCell=element("th",c.name,"customer-name");
+        customerCell.scope="rowgroup";
+        customerCell.rowSpan=people.length;
+        row.append(customerCell);
+      }
+      row.append(element("td",person.name),element("td",number.format(person.items.length)));
+    }
+  }
+  $("customer-table").replaceChildren(table);
+}
+function setData(newRows,source,isSample){
+  rows=newRows;
+  selectedWorkloadCustomer=null;
+  $("source").textContent=source;
+  $("sample").hidden=isSample;
+  options("employee","employee");
+  options("customer","customer");
+  render();
+}
+function notice(message,error=false){
+  $("notice").hidden=!message;
+  $("notice").classList.toggle("error",error);
+  $("notice").textContent=message;
+}
+const importOutcome={
+  success:{title:"Nhập Excel thành công",icon:"✓"},
+  partial:{title:"Đã nhập Excel, có dòng bị bỏ qua",icon:"!"},
+  error:{title:"Nhập Excel thất bại",icon:"!"}
+};
+function showImportResult(outcome,message){
+  notice(message,outcome==="error");
+  $("file").value="";
+  const dialog=$("import-result"), feedback=importOutcome[outcome];
+  dialog.dataset.outcome=outcome;
+  $("import-result-icon").textContent=feedback.icon;
+  $("import-result-title").textContent=feedback.title;
+  $("import-result-message").textContent=message;
+  if(!dialog.open)dialog.showModal();
+}
+function renderLegend(target,groups){
+  $(target).replaceChildren(...groups.map(group=>{
+    const item=element("span");
+    const dot=element("i",undefined,"dot");
+    dot.style.background=group.color;
+    item.append(dot,document.createTextNode(group.label));
+    return item;
+  }));
+}
+renderLegend("legend",status);
+const logoStorageKey="dashboard-cong-viec-logo";
+const logoSizeStorageKey="dashboard-cong-viec-logo-size";
+const logoTypes=new Set(["image/png","image/jpeg","image/webp"]);
+function showLogo(data){
+  const image=$("brand-logo");
+  if(data)image.src=data;
+  else image.removeAttribute("src");
+  image.hidden=!data;
+  $("brand-default").hidden=Boolean(data);
+  $("logo-choose").textContent=data ? "Đổi logo" : "Thêm logo";
+  $("logo-remove").hidden=!data;
+  $("logo-size-control").hidden=!data;
+}
+function updateLogoSize(){
+  const control=$("logo-size");
+  const percent=control.value+"%";
+  $("brand-area").style.setProperty("--logo-size",percent);
+  $("logo-size-value").textContent=percent;
+  control.setAttribute("aria-valuetext",percent);
+}
+function logoFeedback(message){
+  $("logo-feedback").textContent=message;
+  $("logo-feedback").hidden=!message;
+}
+async function prepareLogo(file){
+  if(!logoTypes.has(file.type) && (file.type || !/\.(png|jpe?g|webp)$/i.test(file.name))){
+    throw Error("Chọn ảnh PNG, JPG hoặc WebP.");
+  }
+  if(file.size>5*1024*1024)throw Error("Ảnh logo vượt quá 5 MB.");
+  const url=URL.createObjectURL(file);
+  try{
+    const image=new Image();
+    image.src=url;
+    try{
+      await image.decode();
+    }catch{
+      throw Error("Không đọc được ảnh logo. Chị thử chọn một ảnh khác.");
+    }
+    if(!image.naturalWidth || !image.naturalHeight)throw Error("Ảnh logo không có kích thước hợp lệ.");
+    const scale=Math.min(1,800/image.naturalWidth,320/image.naturalHeight);
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const context=canvas.getContext("2d");
+    if(!context)throw Error("Trình duyệt không thể xử lý ảnh logo.");
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL("image/png");
+  }finally{
+    URL.revokeObjectURL(url);
+  }
+}
+async function selectLogo(file){
+  if(!file)return;
+  $("logo-choose").disabled=true;
+  $("logo-remove").disabled=true;
+  logoFeedback("");
+  try{
+    const data=await prepareLogo(file);
+    showLogo(data);
+    try{
+      localStorage.setItem(logoStorageKey,data);
+    }catch{
+      logoFeedback("Logo đang hiển thị. Trình duyệt không thể lưu ảnh cho lần mở sau.");
+    }
+  }catch(error){
+    logoFeedback(error instanceof Error ? error.message : "Chưa thể thêm logo. Chị thử chọn lại ảnh.");
+  }finally{
+    $("logo-file").value="";
+    $("logo-choose").disabled=false;
+    $("logo-remove").disabled=false;
+  }
+}
+function restoreLogo(){
+  try{
+    const saved=localStorage.getItem(logoStorageKey);
+    if(saved?.startsWith("data:image/png;base64,"))showLogo(saved);
+    const size=localStorage.getItem(logoSizeStorageKey);
+    if(size!==null)$("logo-size").value=size;
+  }catch{
+    // The default identity remains available without browser storage.
+  }
+}
+$("logo-choose").addEventListener("click",()=>$("logo-file").click());
+$("logo-file").addEventListener("change",event=>selectLogo(event.target.files[0]));
+$("logo-remove").addEventListener("click",()=>{
+  showLogo("");
+  logoFeedback("");
+  try{
+    localStorage.removeItem(logoStorageKey);
+  }catch{
+    logoFeedback("Trình duyệt không thể xóa logo đã lưu.");
+  }
+  $("logo-choose").focus();
+});
+$("logo-size").addEventListener("input",updateLogoSize);
+$("logo-size").addEventListener("change",()=>{
+  try{
+    localStorage.setItem(logoSizeStorageKey,$("logo-size").value);
+  }catch{
+    // The size still applies until the page closes.
+  }
+});
+restoreLogo();
+updateLogoSize();
+function updateThemeButton(){
+  const light=document.documentElement.dataset.theme==="light";
+  $("theme-icon").textContent=light ? "☾" : "☀";
+  $("theme-label").textContent=light ? "Chuyển sang giao diện tối" : "Chuyển sang giao diện sáng";
+}
+$("theme-toggle").addEventListener("click",()=>{
+  const theme=document.documentElement.dataset.theme==="light" ? "dark" : "light";
+  document.documentElement.dataset.theme=theme;
+  updateThemeButton();
+  try {
+    localStorage.setItem(themeStorageKey,theme);
+  } catch {
+    // The toggle still applies for the current page.
+  }
+});
+updateThemeButton();
+for(const id of ["employee","customer","sort","customer-workload-sort"])$(id).addEventListener("change",render);
+$("reset").addEventListener("click",()=>{$("employee").value="";$("customer").value="";render();});
+$("sample").addEventListener("click",()=>{if(!importing){setData(sampleRows(),"Dữ liệu mẫu",true);notice("");}});
+document.querySelectorAll("nav a").forEach(link=>link.addEventListener("click",()=>{
+  document.querySelector("nav a.active")?.classList.remove("active");
+  link.classList.add("active");
+}));
+setData(rows,"Dữ liệu mẫu",true);
+const clean = value => String(value ?? "").trim();
+const normalized = value => clean(value).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replaceAll("đ","d").replace(/\s+/g," ");
+const aliases={
+  name:["tên công việc","công việc","task"],
+  employee:["người thực hiện","nhân viên","người phụ trách","assignee"],
+  customer:["khách hàng","tên khách hàng","customer","client"],
+  status:["trạng thái","tình trạng","status"],
+  due:["ngày kết thúc","hạn hoàn thành","hạn công việc","deadline","due date"],
+  finished:["ngày hoàn thành","ngày kết thúc thực tế","completed date"],
+  openLate:["quá hạn","overdue"],
+  late:["hoàn thành quá hạn","completed late"]
+};
+const statusValues=new Map([
+  ["chưa thực hiện","todo"],["chưa bắt đầu","todo"],["chưa làm","todo"],["to do","todo"],
+  ["đang thực hiện","doing"],["đang làm","doing"],["in progress","doing"],
+  ["hoàn thành","done"],["đã hoàn thành","done"],["hoàn thành đúng hạn","done"],["hoàn thành trước hạn","done"],["done","done"],["completed","done"],
+  ["hoàn thành quá hạn","late"],["hoàn thành trễ hạn","late"],["completed late","late"]
+].map(([name,value])=>[normalized(name),value]));
+const positiveMark=value=>["x","1","true","co","yes","qua han","hoan thanh qua han","✓","✔"].includes(normalized(value));
+function parseDate(value, use1904){
+  if(typeof value==="number" && Number.isFinite(value) && value>=0 && value<2957000){
+    const origin=use1904 ? Date.UTC(1904,0,1) : Date.UTC(1899,11,value<60 ? 31 : 30);
+    return {time:origin+Math.round(value*86400)*1000,hasTime:value%1!==0};
+  }
+  const input=clean(value);
+  const vietnamese=input.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  const iso=input.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if(!vietnamese && !iso)return null;
+  const [,first,month,last,hour,minute,second]=vietnamese ?? iso;
+  const year=Number(vietnamese ? last : first), day=Number(vietnamese ? first : last);
+  const time=Date.UTC(year,Number(month)-1,day,Number(hour||0),Number(minute||0),Number(second||0));
+  const date=new Date(time);
+  if(date.getUTCFullYear()!==year || date.getUTCMonth()!==Number(month)-1 || date.getUTCDate()!==day || Number(hour||0)>23 || Number(minute||0)>59 || Number(second||0)>59)return null;
+  return {time,hasTime:hour!==undefined};
+}
+function past(due,when,compareClock){
+  if(compareClock && due.hasTime && when.hasTime)return when.time>due.time;
+  return Math.floor(when.time/86400000)>Math.floor(due.time/86400000);
+}
+function blankRowsBetween(sheet,first,last){
+  const ranges=[];
+  let count=0;
+  if(first<0)return {count,ranges};
+  let previous=sheet[first].rowNumber ?? first+1;
+  for(let index=first+1;index<=last;index++){
+    const row=sheet[index];
+    if(!row.some(cell=>clean(cell)!==""))continue;
+    const current=row.rowNumber ?? index+1;
+    if(current>previous+1){
+      ranges.push([previous+1,current-1]);
+      count+=current-previous-1;
+    }
+    previous=current;
+  }
+  return {count,ranges};
+}
+function sheetTasks(sheet,use1904){
+  let headerIndex=-1, columns;
+  for(const [index,row] of sheet.entries()){
+    const names=row.map(normalized);
+    const candidate=Object.fromEntries(Object.entries(aliases).map(([key,labels])=>[key,names.findIndex(name=>labels.some(label=>normalized(label)===name))]));
+    if(candidate.employee>=0 && candidate.status>=0){
+      headerIndex=index;
+      columns=candidate;
+      break;
+    }
+  }
+  if(!columns)return null;
+  const localClock=new Date(Date.now()+7*3600000);
+  const now={time:localClock.getTime(),hasTime:true};
+  const assignments=[], skipped=[], unknownStatuses=new Set();
+  let taskCount=0,unavailable=0,firstDataRow=-1,lastDataRow=-1;
+  for(const [index,row] of sheet.entries()){
+    if(index<=headerIndex)continue;
+    const rawStatus=clean(row[columns.status]), employees=clean(row[columns.employee]), name=clean(row[columns.name]);
+    if(!rawStatus && !employees && !name)continue;
+    if(firstDataRow<0)firstDataRow=index;
+    lastDataRow=index;
+    let value=statusValues.get(normalized(rawStatus));
+    if(!value){
+      skipped.push(row.rowNumber ?? index+1);
+      unknownStatuses.add(rawStatus || "(trống)");
+      continue;
+    }
+    const due=parseDate(row[columns.due],use1904), finished=parseDate(row[columns.finished],use1904);
+    const completed=value==="done" || value==="late";
+    const hasDates=Boolean(due && finished);
+    const completedLate=value==="late" || (completed && (columns.late>=0 ? positiveMark(row[columns.late]) : hasDates && past(due,finished,true)));
+    const knownCompleted=completed && (completedLate || columns.late>=0 || hasDates);
+    if(completed && !knownCompleted)unavailable++;
+    if(completedLate)value="late";
+    const openLate=!completed && (columns.openLate>=0 ? positiveMark(row[columns.openLate]) : due && past(due,now,true));
+    const people=[...new Set(employees.split(/[;\r\n]+/).map(clean).filter(Boolean))];
+    if(!people.length)people.push("Chưa gán nhân viên");
+    for(const employee of people)assignments.push({
+      taskId:taskCount,employee,customer:clean(row[columns.customer])||unknownCustomer,
+      status:value,assessable:Boolean(knownCompleted || openLate),onTime:knownCompleted && !completedLate
+    });
+    taskCount++;
+  }
+  const blankRows=blankRowsBetween(sheet,firstDataRow,lastDataRow);
+  return {assignments,taskCount,skipped,unknownStatuses:[...unknownStatuses],unavailable,blankRows};
+}
+function xmlElements(root,tag){return Array.from(root.getElementsByTagNameNS("*",tag));}
+function xmlDocument(source){
+  const document=new DOMParser().parseFromString(source,"application/xml");
+  if(xmlElements(document,"parsererror").length)throw Error("Tệp chứa dữ liệu Excel không đọc được.");
+  return document;
+}
+function logicalPath(base,path){
+  if(path.startsWith("/"))return path.slice(1);
+  const parts=base.split("/");
+  for(const part of path.split("/")){
+    if(part==="..")parts.pop();
+    else if(part!==".")parts.push(part);
+  }
+  return parts.join("/");
+}
+function zipReader(buffer){
+  const bytes=new Uint8Array(buffer), view=new DataView(buffer), decoder=new TextDecoder();
+  let end=bytes.length-22;
+  for(;end>=Math.max(0,bytes.length-65557);end--){
+    if(view.getUint32(end,true)===0x06054b50 && end+22+view.getUint16(end+20,true)===bytes.length)break;
+  }
+  if(end<Math.max(0,bytes.length-65557))throw Error("Không đọc được tệp. Hãy lưu lại dưới dạng Excel .xlsx.");
+  const count=view.getUint16(end+10,true);
+  let offset=view.getUint32(end+16,true);
+  const entries=new Map();
+  for(let i=0;i<count;i++){
+    if(offset+46>bytes.length || view.getUint32(offset,true)!==0x02014b50)throw Error("Tệp Excel có cấu trúc không đọc được.");
+    const length=view.getUint16(offset+28,true), extra=view.getUint16(offset+30,true), comment=view.getUint16(offset+32,true);
+    const name=decoder.decode(bytes.subarray(offset+46,offset+46+length));
+    entries.set(name,{method:view.getUint16(offset+10,true),flags:view.getUint16(offset+8,true),length:view.getUint32(offset+20,true),size:view.getUint32(offset+24,true),position:view.getUint32(offset+42,true)});
+    offset+=46+length+extra+comment;
+  }
+  return async name=>{
+    const entry=entries.get(name);
+    if(!entry)return null;
+    const {position,length,method,flags,size}=entry;
+    if(flags&1)throw Error("Hãy bỏ mật khẩu bảo vệ tệp Excel trước khi nhập.");
+    if(size>100*1024*1024)throw Error("Sheet vượt giới hạn xử lý 100 MB sau giải nén.");
+    if(position+30>bytes.length || view.getUint32(position,true)!==0x04034b50)throw Error("Tệp Excel có cấu trúc không đọc được.");
+    const start=position+30+view.getUint16(position+26,true)+view.getUint16(position+28,true);
+    if(start+length>bytes.length)throw Error("Tệp Excel chưa đầy đủ.");
+    const data=bytes.subarray(start,start+length);
+    if(method===0)return decoder.decode(data);
+    if(method!==8 || typeof DecompressionStream==="undefined")throw Error("Không thể giải nén trên trình duyệt này. Hãy thử Chrome hoặc Edge phiên bản mới.");
+    const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Response(stream).text();
+  };
+}
+function sheetRows(document,shared){
+  return xmlElements(document,"row").map((row,index)=>{
+    const values=[];
+    values.rowNumber=Number(row.getAttribute("r")) || index+1;
+    let nextColumn=0;
+    for(const cell of xmlElements(row,"c")){
+      const letters=cell.getAttribute("r")?.match(/^[A-Z]+/i)?.[0]?.toUpperCase();
+      const column=letters ? [...letters].reduce((sum,char)=>sum*26+char.charCodeAt(0)-64,0)-1 : nextColumn;
+      nextColumn=column+1;
+      const raw=xmlElements(cell,"v")[0]?.textContent ?? "";
+      const type=cell.getAttribute("t");
+      if(type==="s")values[column]=shared[Number(raw)] ?? "";
+      else if(type==="inlineStr")values[column]=xmlElements(cell,"t").map(text=>text.textContent).join("");
+      else if(type==="b")values[column]=raw==="1";
+      else if((!type || type==="n") && raw!=="" && Number.isFinite(Number(raw)))values[column]=Number(raw);
+      else values[column]=raw;
+    }
+    return values;
+  });
+}
+async function readExcel(buffer){
+  const read=zipReader(buffer);
+  const [workbook,links,strings]=await Promise.all(["xl/workbook.xml","xl/_rels/workbook.xml.rels","xl/sharedStrings.xml"].map(read));
+  if(!workbook || !links)throw Error("Không tìm thấy cấu trúc workbook Excel.");
+  const book=xmlDocument(workbook);
+  const relations=xmlElements(xmlDocument(links),"Relationship");
+  const date1904=["true","1"].includes(xmlElements(book,"workbookPr")[0]?.getAttribute("date1904"));
+  const shared=strings ? xmlElements(xmlDocument(strings),"si").map(item=>xmlElements(item,"t").map(text=>text.textContent).join("")) : [];
+  let emptySheet=null;
+  for(const sheet of xmlElements(book,"sheet")){
+    const id=Array.from(sheet.attributes).find(attr=>attr.localName==="id")?.value;
+    const relation=relations.find(item=>item.getAttribute("Id")===id);
+    if(!relation?.getAttribute("Type")?.endsWith("/worksheet"))continue;
+    const source=await read(logicalPath("xl",relation.getAttribute("Target")));
+    if(!source)continue;
+    const data=sheetTasks(sheetRows(xmlDocument(source),shared),date1904);
+    if(!data)continue;
+    const name=sheet.getAttribute("name");
+    if(data.taskCount || data.skipped.length)return {...data,sheet:name};
+    emptySheet ??= name;
+  }
+  if(emptySheet!==null)throw Error("Sheet “"+emptySheet+"” có tiêu đề nhưng chưa có dòng công việc.");
+  throw Error("Không tìm thấy hai cột bắt buộc Người thực hiện (hoặc Nhân viên) và Trạng thái.");
+}
+async function importFile(file){
+  if(!file || importing)return;
+  if(!/\.xlsx$/i.test(file.name)){
+    showImportResult("error","Hãy chọn tệp Excel .xlsx.");
+    return;
+  }
+  if(file.size>25*1024*1024){
+    showImportResult("error","Tệp vượt giới hạn 25 MB.");
+    return;
+  }
+  importing=true;
+  $("choose").disabled=true;
+  notice("Đang đọc tệp Excel…");
+  let outcome,message;
+  try{
+    const data=await readExcel(await file.arrayBuffer());
+    const blankRanges=data.blankRows.ranges.map(([first,last])=>first===last ? String(first) : first+"–"+last);
+    const blank=data.blankRows.count ? "Bỏ qua "+number.format(data.blankRows.count)+" dòng trắng giữa dữ liệu, tại dòng Excel "+blankRanges.join(", ")+".":"";
+    if(!data.taskCount){
+      const lines=data.skipped.slice(0,8).join(", ")+(data.skipped.length>8 ? "…" : "");
+      throw Error(["Không có công việc nào có trạng thái hợp lệ. Kiểm tra dòng "+lines+".",blank].filter(Boolean).join("\n"));
+    }
+    setData(data.assignments,file.name,false);
+    const imported="Đã nhập "+number.format(data.taskCount)+" công việc, "+number.format(data.assignments.length)+" lượt phân công từ sheet “"+data.sheet+"”.";
+    const skipped=data.skipped.length ? "Bỏ qua "+number.format(data.skipped.length)+" dòng có trạng thái chưa nhận diện ("+data.unknownStatuses.slice(0,5).join(", ")+"), dòng "+data.skipped.slice(0,8).join(", ")+(data.skipped.length>8 ? "…" : "")+"." : "";
+    const missing=data.unavailable ? number.format(data.unavailable)+" việc đã hoàn thành thiếu dữ liệu hạn." : "";
+    outcome=data.skipped.length || data.blankRows.count ? "partial" : "success";
+    message=[imported,blank,skipped,missing].filter(Boolean).join("\n");
+  }catch(error){
+    outcome="error";
+    message="Chưa nhập được tệp. "+(error instanceof Error ? error.message : "Hãy kiểm tra định dạng và thử lại.");
+  }finally{
+    $("choose").disabled=false;
+    importing=false;
+  }
+  showImportResult(outcome,message);
+}
+$("choose").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",event=>importFile(event.target.files[0]));
+for(const event of ["dragenter","dragover"])$("drop").addEventListener(event,e=>{e.preventDefault();$("drop").classList.add("drag");});
+$("drop").addEventListener("dragleave",e=>{if(!$("drop").contains(e.relatedTarget))$("drop").classList.remove("drag");});
+$("drop").addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("drag");importFile(e.dataTransfer.files[0]);});
+$("template").addEventListener("click",()=>{
+  const link=document.createElement("a");
+  const bytes=Uint8Array.from(atob("UEsDBBQAAAAIAAw2g11Gx01IlQAAAM0AAAAQAAAAZG9jUHJvcHMvYXBwLnhtbE3PTQvCMAwG4L9SdreZih6kDkQ9ip68zy51hbYpbYT67+0EP255ecgboi6JIia2mEXxLuRtMzLHDUDWI/o+y8qhiqHke64x3YGMsRoPpB8eA8OibdeAhTEMOMzit7Dp1C5GZ3XPlkJ3sjpRJsPiWDQ6sScfq9wcChDneiU+ixNLOZcrBf+LU8sVU57mym/8ZAW/B7oXUEsDBBQAAAAIAAw2g112sluF7wAAACsCAAARAAAAZG9jUHJvcHMvY29yZS54bWzNksFKxDAQhl9Fcm+nTbVI6PaieFIQXFC8hcnsbrBpQzLS7tub1t0uog/gMTN/vvkGpkGvcAj0HAZPgS3Fq8l1fVToN+LA7BVAxAM5HfOU6FNzNwSnOT3DHrzGD70nkEVRgyPWRrOGGZj5lSjaxqDCQJqHcMIbXPH+M3QLzCBQR456jlDmJYh2nuiPU9fABTDDmIKL3wUyK3Gp/oldOiBOySnaNTWOYz5WSy7tUMLb0+PLsm5m+8i6R0q/olV89LQR58mv1d399kG0spB1VsqsqLZFra5vlbx5n11/+F2E3WDszv5j47Ng28Cvu2i/AFBLAwQUAAAACAAMNoNdmVycIxAGAACcJwAAEwAAAHhsL3RoZW1lL3RoZW1lMS54bWztWltz2jgUfu+v0Hhn9m0LxjaBtrQTc2l227SZhO1OH4URWI1seWSRhH+/RzYQy5YN7ZJNups8BCzp+85FR+foOHnz7i5i6IaIlPJ4YNkv29a7ty/e4FcyJBFBMBmnr/DACqVMXrVaaQDDOH3JExLD3IKLCEt4FMvWXOBbGi8j1uq0291WhGlsoRhHZGB9XixoQNBUUVpvXyC05R8z+BXLVI1lowETV0EmuYi08vlsxfza3j5lz+k6HTKBbjAbWCB/zm+n5E5aiOFUwsTAamc/VmvH0dJIgILJfZQFukn2o9MVCDINOzqdWM52fPbE7Z+Mytp0NG0a4OPxeDi2y9KLcBwE4FG7nsKd9Gy/pEEJtKNp0GTY9tqukaaqjVNP0/d93+ubaJwKjVtP02t33dOOicat0HgNvvFPh8Ouicar0HTraSYn/a5rpOkWaEJG4+t6EhW15UDTIABYcHbWzNIDll4p+nWUGtkdu91BXPBY7jmJEf7GxQTWadIZljRGcp2QBQ4AN8TRTFB8r0G2iuDCktJckNbPKbVQGgiayIH1R4Ihxdyv/fWXu8mkM3qdfTrOa5R/aasBp+27m8+T/HPo5J+nk9dNQs5wvCwJ8fsjW2GHJ247E3I6HGdCfM/29pGlJTLP7/kK6048Zx9WlrBdz8/knoxyI7vd9lh99k9HbiPXqcCzIteURiRFn8gtuuQROLVJDTITPwidhphqUBwCpAkxlqGG+LTGrBHgE323vgjI342I96tvmj1XoVhJ2oT4EEYa4pxz5nPRbPsHpUbR9lW83KOXWBUBlxjfNKo1LMXWeJXA8a2cPB0TEs2UCwZBhpckJhKpOX5NSBP+K6Xa/pzTQPCULyT6SpGPabMjp3QmzegzGsFGrxt1h2jSPHr+BfmcNQockRsdAmcbs0YhhGm78B6vJI6arcIRK0I+Yhk2GnK1FoG2camEYFoSxtF4TtK0EfxZrDWTPmDI7M2Rdc7WkQ4Rkl43Qj5izouQEb8ehjhKmu2icVgE/Z5ew0nB6ILLZv24fobVM2wsjvdH1BdK5A8mpz/pMjQHo5pZCb2EVmqfqoc0PqgeMgoF8bkePuV6eAo3lsa8UK6CewH/0do3wqv4gsA5fy59z6XvufQ9odK3NyN9Z8HTi1veRm5bxPuuMdrXNC4oY1dyzcjHVK+TKdg5n8Ds/Wg+nvHt+tkkhK+aWS0jFpBLgbNBJLj8i8rwKsQJ6GRbJQnLVNNlN4oSnkIbbulT9UqV1+WvuSi4PFvk6a+hdD4sz/k8X+e0zQszQ7dyS+q2lL61JjhK9LHMcE4eyww7ZzySHbZ3oB01+/ZdduQjpTBTl0O4GkK+A226ndw6OJ6YkbkK01KQb8P56cV4GuI52QS5fZhXbefY0dH758FRsKPvPJYdx4jyoiHuoYaYz8NDh3l7X5hnlcZQNBRtbKwkLEa3YLjX8SwU4GRgLaAHg69RAvJSVWAxW8YDK5CifEyMRehw55dcX+PRkuPbpmW1bq8pdxltIlI5wmmYE2eryt5lscFVHc9VW/Kwvmo9tBVOz/5ZrcifDBFOFgsSSGOUF6ZKovMZU77nK0nEVTi/RTO2EpcYvOPmx3FOU7gSdrYPAjK5uzmpemUxZ6by3y0MCSxbiFkS4k1d7dXnm5yueiJ2+pd3wWDy/XDJRw/lO+df9F1Drn723eP6bpM7SEycecURAXRFAiOVHAYWFzLkUO6SkAYTAc2UyUTwAoJkphyAmPoLvfIMuSkVzq0+OX9FLIOGTl7SJRIUirAMBSEXcuPv75Nqd4zX+iyBbYRUMmTVF8pDicE9M3JD2FQl867aJguF2+JUzbsaviZgS8N6bp0tJ//bXtQ9tBc9RvOjmeAes4dzm3q4wkWs/1jWHvky3zlw2zreA17mEyxDpH7BfYqKgBGrYr66r0/5JZw7tHvxgSCb/NbbpPbd4Ax81KtapWQrET9LB3wfkgZjjFv0NF+PFGKtprGtxtoxDHmAWPMMoWY434dFmhoz1YusOY0Kb0HVQOU/29QNaPYNNByRBV4xmbY2o+ROCjzc/u8NsMLEjuHti78BUEsDBBQAAAAIAAw2g13LYFgmowMAAGQNAAAYAAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1slVdbc9o8EP0rGmcmjxhkG7s1MJOkTfjmazNp09urMMLWxLZcWQ6lv766YQhIhPCQrC579mjPypIma8qe2gJjDv5UZd1OvYLz5r3vt1mBK9QOaINrMbKirEJcNFnutw3DaKmcqtKHw+HYrxCpvdlE9T2w2YR2vCQ1fmCg7aoKsc01Lul66o28bcdXkhdcdvizSYNy/Ij59+aBiZbfoyxJheuW0BowvJp6V6P380jOVxN+ELxu92wgV7Kg9Ek2/ltOvaEnkWsMNo9NSVQswGnzCa/4DS5LgQc9gDJOnvGDmDb1FpRzWslxwZIjLrpWjP7FtYqJSyzmCi7N0WQNYkDlEn8bvl6/HElq394yv1V5FXlaoBbf0PInWfJi6iUeWOIV6kr+la7n2ORKLT6jZav+grWeCyMPZF0r2BhnwaAitf6P/pgc7zkEY4cDNA7wwAFCh0NgHIJDh8DhEBqH8NwIkXGIzo0wNg7jA4dR6HCIjUN8GMHlkBiHRKmr5VBafkAczSaMrgGTswWaNFRB6OKbeqSW2+KRMzFKhB+ffbu8gEGY1iATRiiMHDyTy4s4id+l2cTnIoSc6GcG7vo03H1+eREGMBUI74ajlABeSBOO0gwUW9zagntzGvd/AQNhlGYFUJYkakH58Do76bsBT4rKKOWKIIyG1sV+fCV3TKKEI5k0bggSC8ztuawKatZm4IRVWPDuTuN96TQVmSlNz4IxP40xtzABv18B9kXt9QUI+wKEJzQVMEFKQauBOdjocuxkOYqxOO1sNehCvM+7jRI2FsQ/E0H5qi5SYHSSnf26cnCPKlsdnmJ7WIHgylaDUGVW48hT6XkWjoMoHsTDJNC/cOI/75eZK6ZNBVt9uSKOYfQy0t1xpF1F2MdeiBr0ogYOyndyu49isfMXOl8U5ERbNiVdMG+SzAVyvmTBmyVzxTxXMnvEZBDEh5IdR9pJ5mLx68TGDHsNQ4f3TdGp7IsvtVQxTpIgFfeBitoUdIF80jsZfNvt8h8bm3ouAKt61zb1Qlsuk3gQjsbb34F6rpgiTgxTZL7n55xbt8dQO+lOjM3tYy+UinqlIpdSklkUpA2oC2NysCDbM31hUm8jfu3CtH5EbcK5AM4XLnrztnMmotD3DnS+cMdQO+FcYX7ZTlI7kFbS37uZoY7TW1JyzA7eE/L98RmxnNQtKMWNXrwdBrFAZfrerRvi6aCOa33xV2YhnkGYyQlifEUp3zbkxbB/WM3+AVBLAwQUAAAACAAMNoNdrsgoabUCAACwCwAADQAAAHhsL3N0eWxlcy54bWzdVt9vmzAQ/leQ3ztCaFGoQh6GVGnSNlVqH/bqxCZY8g8Gpkr218+HKZDGV21TnwZKsO/z99357hyy7exZ8qeacxudlNRdQWprm/s47g41V7T7ZBquHVKZVlHrpu0x7pqWU9YBScl4vVplsaJCk91W9+pB2S46mF7bgqwnU+QfX1hBkuyWRF6uNIwX5OyuG6VuGIvqe6Xuu47EQd7dJY+xWKkY2FENRGDFYwS7bWX0ZSBgcLJU8eiFyoKUVIp9K4BVUSXk2ZvXYDgYadrIugw4PwlYul8eTvwMkjPqKKFNO/j2Hvz3flw+q7XHfUFWq4fhWqwfHhCwkHIKOCXesNs21Fre6gc3GTiD8QqKxvHzuXERH1t6TtZ35I8JnZGCgctjuYw1Xa2zu9tBZkGdRIeHi3xvWsbbKfaEvJp2W8kr6+itONbwtKaJAbTWKDdggh6NpsPGXhnjwMkeuJRP0J4/qgvtU7XoihX0hJ6GLqBx6GX8BPSXal57IZv+k2zUiBdjP/duN3qY/+yN5Y8tr8RpmJ+qyT+mnszq6w9SHw/KR0Yfj/laFOWiJJM1gvNVkO9wTOUsEe17Ia3Q46wWjHF9VRknb+ne/Rxd6Lv1jFe0l/Z5Agsyj79xJnqVT6seYVvjqnn8FTowyabj6HwJzfiJs3Kcup6/aH5/AeEtMh/hawTjeCyMAIb5wSLAOJ6F+fmf9rNB9+MxLLZNENmgnA3K8awQUg435ifMyd0V3mmep2mWYRkty2AEJZa3LINPWA2LDRiYH/D0d7nGq413yPt9gNX0vQ7Bdop3IrZTPNeAhPMGjDwPVxvzAwysCljvgP+wH+ipMCdNoapYbNgJxpE8xxDoxXCPZhmSnQzucH2wU5KmeR5GAAtHkKYYAqcRR7AIIAYMSdPhPfjmfRS/vqfi+T/67jdQSwMEFAAAAAgADDaDXZeKuxzAAAAAEwIAAAsAAABfcmVscy8ucmVsc52SuW7DMAxAf8XQnjAH0CGIM2XxFgT5AVaiD9gSBYpFnb+v2qVxkAsZeT08EtweaUDtOKS2i6kY/RBSaVrVuAFItiWPac6RQq7ULB41h9JARNtjQ7BaLD5ALhlmt71kFqdzpFeIXNedpT3bL09Bb4CvOkxxQmlISzMO8M3SfzL38ww1ReVKI5VbGnjT5f524EnRoSJYFppFydOiHaV/Hcf2kNPpr2MitHpb6PlxaFQKjtxjJYxxYrT+NYLJD+x+AFBLAwQUAAAACAAMNoNdG1dWg3YBAACjAgAADwAAAHhsL3dvcmtib29rLnhtbI1S3UrDMBR+lRoGu7PbUMGxDkTRCaKisltJm9P1sCSnJJlTX8AX8s5Ln8Q38aS1WvHGq+Q7J3x/7WxLbp0TrZNHo63PRBVCPU1TX1RgpN+lGixvSnJGBoZulfragVS+AghGp5PR6CA1Eq2Yzzqua5f2AQUoApLlYRwsEbb+Zx9h8oAec9QYnjLR3DWIxKBFg8+gMjESia9ouyCHz2SD1LeFI60zMW4XS3ABiz/j22jyTua+mQSZ30g2komDEROW6HxoXjT8kj0+AD9u0SbQKeoA7kQGOHO0qdGuIg2nSHsxmh66sy1x6v5TI5UlFnBCxcaADW2PDnQ0aH2FtReJlQYycfz+alfc0MfbSxFjsc65aiMG9tYrzE2RF+5ctS47awpKtKAume03+hK4f9TW7N5/x5W59MymKRbayXEnFSoFNirPh31Tw53B0WA8HSwG+7O0Rz//hVia+Yprl8SjSTDZ2x8f8ofYaH3Msyt7QVJ1HXf/x/wTUEsDBBQAAAAIAAw2g10kHpuirQAAAPgBAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHO1kT0OgzAMha8S5QA1UKlDBUxdWCsuEAXzIxISxa4Kty+FAZA6dGGyni1/78lOn2gUd26gtvMkRmsGymTL7O8ApFu0ii7O4zBPahes4lmGBrzSvWoQkii6QdgzZJ7umaKcPP5DdHXdaXw4/bI48A8wvF3oqUVkKUoVGuRMwmi2NsFS4stMlqKoMhmKKpZwWiDiySBtaVZ9sE9OtOd5Fzf3Ra7N4wmu3wxweHT+AVBLAwQUAAAACAAMNoNdZZB5khkBAADPAwAAEwAAAFtDb250ZW50X1R5cGVzXS54bWytk01OwzAQha8SZVslLixYoKYbYAtdcAFjTxqr/pNnWtLbM07aSqASFYVNrHjevM+el6zejxGw6J312JQdUXwUAlUHTmIdIniutCE5SfyatiJKtZNbEPfL5YNQwRN4qih7lOvVM7Ryb6l46XkbTfBNmcBiWTyNwsxqShmjNUoS18XB6x+U6kSouXPQYGciLlhQiquEXPkdcOp7O0BKRkOxkYlepWOV6K1AOlrAetriyhlD2xoFOqi945YaYwKpsQMgZ+vRdDFNJp4wjM+72fzBZgrIyk0KETmxBH/HnSPJ3VVkI0hkpq94IbL17PtBTluDvpHN4/0MaTfkgWJY5s/4e8YX/xvO8RHC7r8/sbzWThp/5ovhP15/AVBLAQIUAxQAAAAIAAw2g11Gx01IlQAAAM0AAAAQAAAAAAAAAAAAAACAAQAAAABkb2NQcm9wcy9hcHAueG1sUEsBAhQDFAAAAAgADDaDXXayW4XvAAAAKwIAABEAAAAAAAAAAAAAAIABwwAAAGRvY1Byb3BzL2NvcmUueG1sUEsBAhQDFAAAAAgADDaDXZlcnCMQBgAAnCcAABMAAAAAAAAAAAAAAIAB4QEAAHhsL3RoZW1lL3RoZW1lMS54bWxQSwECFAMUAAAACAAMNoNdy2BYJqMDAABkDQAAGAAAAAAAAAAAAAAAgIEiCAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sUEsBAhQDFAAAAAgADDaDXa7IKGm1AgAAsAsAAA0AAAAAAAAAAAAAAIAB+wsAAHhsL3N0eWxlcy54bWxQSwECFAMUAAAACAAMNoNdl4q7HMAAAAATAgAACwAAAAAAAAAAAAAAgAHbDgAAX3JlbHMvLnJlbHNQSwECFAMUAAAACAAMNoNdG1dWg3YBAACjAgAADwAAAAAAAAAAAAAAgAHEDwAAeGwvd29ya2Jvb2sueG1sUEsBAhQDFAAAAAgADDaDXSQem6KtAAAA+AEAABoAAAAAAAAAAAAAAIABZxEAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzUEsBAhQDFAAAAAgADDaDXWWQeZIZAQAAzwMAABMAAAAAAAAAAAAAAIABTBIAAFtDb250ZW50X1R5cGVzXS54bWxQSwUGAAAAAAkACQA+AgAAlhMAAAAA"),char=>char.charCodeAt(0));
+  const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  link.href=url;
+  link.download="Mau_Import_Cong_Viec.xlsx";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>
