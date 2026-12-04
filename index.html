@@ -246,7 +246,7 @@ const dateFormat = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Ho_Chi_Minh"}
 const today = () => dateFormat.format(new Date());
 const unknownCustomer = "Chưa gán khách hàng";
 const sampleNames = ["Nguyễn Minh Anh","Trần Hoàng Nam","Lê Thảo Vy","Phạm Quốc Bảo","Võ Thanh Hà","Đặng Gia Hân"];
-const sampleCustomers = ["Biển Việt","Điện Mặt Trời Xanh","PECC4","Phú Tài","Minh Phát"];
+const sampleCustomers = ["Khách hàng A","Khách hàng B","Khách hàng C","Khách hàng D","Khách hàng E"];
 const sampleCounts = [[4,8,13,3],[6,7,8,3],[3,4,12,1],[5,4,6,2],[3,4,7,1],[2,3,4,2]];
 function sampleRows(){
   const dateAt = offset => new Date(Date.parse(today())+offset*86400000).toISOString().slice(0,10);
